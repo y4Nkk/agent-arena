@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="20" fill="url(#bg)"/>
+  <!-- Body / casual smart shirt -->
+  <ellipse cx="50" cy="92" rx="30" ry="18" fill="#fff5ed"/>
+  <!-- Collar open -->
+  <path d="M42 72l4 6h8l4-6" fill="#fed7aa"/>
+  <!-- Scarf -->
+  <path d="M38 68c4 2 8 3 12 3s8-1 12-3" stroke="#ea580c" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- Neck -->
+  <rect x="44" y="60" width="12" height="8" rx="4" fill="#f0d0b0"/>
+  <!-- Head -->
+  <circle cx="50" cy="44" r="20" fill="#f0d0b0"/>
+  <!-- Medium length hair -->
+  <path d="M30 42c0-13 9-22 20-22s20 9 20 22c0 1-1 2-2 2h-2c-1-5-4-9-8-11l-1 11h-14l-1-11c-4 2-7 6-8 11h-2c-1 0-2-1-2-2z" fill="#1a1a2e"/>
+  <path d="M30 42c-1 3-1 8-1 12h5c0-4 1-9 1-12" fill="#1a1a2e"/>
+  <path d="M70 42c1 3 1 8 1 12h-5c0-4-1-9-1-12" fill="#1a1a2e"/>
+  <!-- Eyes — warm, friendly -->
+  <circle cx="42" cy="44" r="2.5" fill="#3d2e1f"/>
+  <circle cx="58" cy="44" r="2.5" fill="#3d2e1f"/>
+  <circle cx="42.8" cy="43" r="0.9" fill="#fff"/>
+  <circle cx="58.8" cy="43" r="0.9" fill="#fff"/>
+  <!-- Eyebrows — relaxed -->
+  <path d="M37 39q5-1 10 0" stroke="#1a1a2e" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+  <path d="M53 39q5-1 10 0" stroke="#1a1a2e" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+  <!-- Big warm smile -->
+  <path d="M42 52q8 7 16 0" stroke="#c09080" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <!-- Blush -->
+  <circle cx="35" cy="50" r="4" fill="#f9a8d4" opacity="0.3"/>
+  <circle cx="65" cy="50" r="4" fill="#f9a8d4" opacity="0.3"/>
+</svg>

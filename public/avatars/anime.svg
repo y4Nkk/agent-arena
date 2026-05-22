@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f9a8d4"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="20" fill="url(#bg)"/>
+  <!-- Body / pink blouse -->
+  <ellipse cx="50" cy="92" rx="30" ry="18" fill="#fce7f3"/>
+  <ellipse cx="50" cy="92" rx="20" ry="10" fill="#fbcfe8"/>
+  <!-- Neck -->
+  <rect x="44" y="60" width="12" height="10" rx="4" fill="#f5d0b8"/>
+  <!-- Necklace -->
+  <path d="M40 66q10 6 20 0" stroke="#c8a96e" stroke-width="1.5" fill="none"/>
+  <circle cx="50" cy="70" r="2" fill="#c8a96e"/>
+  <!-- Head -->
+  <circle cx="50" cy="44" r="20" fill="#f5d0b8"/>
+  <!-- Bob cut hair -->
+  <path d="M30 44c0-14 9-24 20-24s20 10 20 24c0 2-2 3-4 3h-2c-1-6-4-10-8-12l-2 12h-8l-2-12c-4 2-7 6-8 12h-2c-2 0-4-1-4-3z" fill="#3a2010"/>
+  <!-- Bob sides -->
+  <path d="M30 44c-2 3-3 10-3 18h7c0-8 1-15 2-18" fill="#3a2010"/>
+  <path d="M70 44c2 3 3 10 3 18h-7c0-8-1-15-2-18" fill="#3a2010"/>
+  <!-- Eyes — larger, warm -->
+  <ellipse cx="42" cy="43" rx="3.5" ry="4" fill="#fff"/>
+  <ellipse cx="58" cy="43" rx="3.5" ry="4" fill="#fff"/>
+  <circle cx="43" cy="44" r="2.5" fill="#3d2e1f"/>
+  <circle cx="59" cy="44" r="2.5" fill="#3d2e1f"/>
+  <circle cx="43.8" cy="42.5" r="1" fill="#fff"/>
+  <circle cx="59.8" cy="42.5" r="1" fill="#fff"/>
+  <!-- Eyelashes -->
+  <path d="M37 40l1-2M47 40l-1-2" stroke="#3d2e1f" stroke-width="0.8" stroke-linecap="round"/>
+  <path d="M53 40l1-2M63 40l-1-2" stroke="#3d2e1f" stroke-width="0.8" stroke-linecap="round"/>
+  <!-- Eyebrows — delicate -->
+  <path d="M38 37q4-2 8 0" stroke="#3a2010" stroke-width="1" fill="none" stroke-linecap="round"/>
+  <path d="M54 37q4-2 8 0" stroke="#3a2010" stroke-width="1" fill="none" stroke-linecap="round"/>
+  <!-- Gentle smile -->
+  <path d="M45 52q5 4 10 0" stroke="#d08080" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  <!-- Blush -->
+  <circle cx="35" cy="50" r="4" fill="#f9a8d4" opacity="0.4"/>
+  <circle cx="65" cy="50" r="4" fill="#f9a8d4" opacity="0.4"/>
+</svg>
