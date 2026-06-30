@@ -1,12 +1,26 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import styles from "./config.json";
 import VenueScene from "./scene/VenueScene";
 import { generateMockReply } from "./utils/mock";
 import { sendMessage, isApiConfigured } from "./utils/api";
 import { useInterviewTimer } from "./hooks/useInterviewTimer";
 import { playSendSound, playReceiveSound } from "./utils/sounds";
+import { loadKnowledge, saveKnowledge } from "./utils/knowledge";
+import {
+  loadMemory,
+  saveMemory,
+  updateInterviewMemory,
+  resetInterviewMemory,
+} from "./utils/memory";
+import {
+  loadCustomAgents,
+  saveCustomAgents,
+  addCustomAgent,
+  updateCustomAgent,
+  deleteCustomAgent,
+} from "./utils/customAgents";
 
-const STORAGE_KEY = "ai-interview-arena-v3";
+const STORAGE_KEY = "agent-arena-v1";
 
 function createAssistantMessage(content, extra = {}) {
   return { role: "assistant", content, timestamp: Date.now(), ...extra };
@@ -32,10 +46,19 @@ export default function App() {
     return saved.allMessages || {};
   });
   const [isLoading, setIsLoading] = useState(false);
-  const { elapsed, formatted: timerFormatted, reset: resetTimer } = useInterviewTimer(!!activeStyleId);
+  // 知识库状态(简历+经历)
+  const [knowledge, setKnowledge] = useState(() => loadKnowledge());
+  // 记忆库状态(跨 Agent 记忆链)
+  const [memory, setMemory] = useState(() => loadMemory());
+  // 自定义 Agent 状态(与内置 9 官合并为完整列表)
+  const [customAgents, setCustomAgents] = useState(() => loadCustomAgents());
+  const { formatted: timerFormatted, reset: resetTimer } = useInterviewTimer(!!activeStyleId);
+
+  // 合并内置 + 自定义 Agent(单一来源,下游统一消费)
+  const allAgents = useMemo(() => [...styles, ...customAgents], [customAgents]);
 
   const activeStyle = activeStyleId
-    ? styles.find((s) => s.id === activeStyleId)
+    ? allAgents.find((s) => s.id === activeStyleId)
     : null;
   const messages = activeStyleId ? allMessages[activeStyleId] || [] : [];
   const lastScore =
@@ -104,18 +127,22 @@ export default function App() {
 
       try {
         let reply;
+        // 注入上下文:知识库 + 记忆库
+        const context = { knowledge, memory };
         if (isApiConfigured()) {
           reply = await sendMessage(
             text,
             [...(allMessages[activeStyleId] || []), userMsg],
-            activeStyle
+            activeStyle,
+            context
           );
         } else {
           await new Promise((r) => setTimeout(r, 800 + Math.random() * 1200));
           reply = generateMockReply(
             text,
             activeStyle,
-            [...(allMessages[activeStyleId] || []), userMsg]
+            [...(allMessages[activeStyleId] || []), userMsg],
+            context
           );
         }
 
@@ -130,13 +157,18 @@ export default function App() {
 
         playReceiveSound();
 
+        const assistantMsg = createAssistantMessage(reply.content, { score: reply.score });
         setAllMessages((prev) => ({
           ...prev,
-          [activeStyleId]: [
-            ...(prev[activeStyleId] || []),
-            createAssistantMessage(reply.content, { score: reply.score }),
-          ],
+          [activeStyleId]: [...(prev[activeStyleId] || []), assistantMsg],
         }));
+
+        // 更新记忆库(跨 Agent 记忆链)
+        setMemory((prev) => {
+          const next = updateInterviewMemory(prev, activeStyle, reply);
+          saveMemory(next);
+          return next;
+        });
       } catch (err) {
         setAllMessages((prev) => ({
           ...prev,
@@ -149,7 +181,7 @@ export default function App() {
         setIsLoading(false);
       }
     },
-    [activeStyleId, activeStyle, allMessages]
+    [activeStyleId, activeStyle, allMessages, knowledge, memory]
   );
 
   const handleRestart = useCallback(() => {
@@ -159,11 +191,61 @@ export default function App() {
       ...prev,
       [activeStyleId]: [createAssistantMessage(activeStyle.openingMessage)],
     }));
+    // 同步重置该场面试的记忆条目(对话被清空,记忆也应清空)
+    setMemory((prev) => {
+      const next = resetInterviewMemory(prev, activeStyleId);
+      saveMemory(next);
+      return next;
+    });
   }, [activeStyleId, activeStyle, resetTimer]);
+
+  // 档案室:保存知识库
+  const handleSaveKnowledge = useCallback((next) => {
+    setKnowledge(next);
+    saveKnowledge(next);
+  }, []);
+
+  // 档案室:重置单场面试记忆
+  const handleResetInterviewMemory = useCallback((styleId) => {
+    setMemory((prev) => {
+      const next = resetInterviewMemory(prev, styleId);
+      saveMemory(next);
+      return next;
+    });
+  }, []);
+
+  // 自定义 Agent CRUD
+  const handleAddAgent = useCallback((newAgent) => {
+    setCustomAgents((prev) => {
+      const next = addCustomAgent(prev, newAgent);
+      saveCustomAgents(next);
+      return next;
+    });
+  }, []);
+
+  const handleUpdateAgent = useCallback((id, patch) => {
+    setCustomAgents((prev) => {
+      const next = updateCustomAgent(prev, id, patch);
+      saveCustomAgents(next);
+      return next;
+    });
+  }, []);
+
+  const handleDeleteAgent = useCallback((id) => {
+    setCustomAgents((prev) => {
+      const next = deleteCustomAgent(prev, id);
+      saveCustomAgents(next);
+      return next;
+    });
+    // 若删除的是当前激活的 Agent,关闭对话
+    if (activeStyleId === id) {
+      setActiveStyleId(null);
+    }
+  }, [activeStyleId]);
 
   return (
     <VenueScene
-      styles={styles}
+      agents={allAgents}
       activeId={activeStyleId}
       onSelectPod={handleSelectPod}
       onCloseChat={handleCloseChat}
@@ -174,6 +256,14 @@ export default function App() {
       lastScore={lastScore}
       timerFormatted={timerFormatted}
       activeStyle={activeStyle}
+      knowledge={knowledge}
+      memory={memory}
+      onSaveKnowledge={handleSaveKnowledge}
+      onResetInterviewMemory={handleResetInterviewMemory}
+      customAgents={customAgents}
+      onAddAgent={handleAddAgent}
+      onUpdateAgent={handleUpdateAgent}
+      onDeleteAgent={handleDeleteAgent}
     />
   );
 }

@@ -1,5 +1,8 @@
+import { loadKnowledge, buildKnowledgeDigest } from "./knowledge";
+import { loadMemory, buildMemoryDigest } from "./memory";
+
 // 配置存储键名
-const CONFIG_STORAGE_KEY = "ai-interview-arena-api-config";
+const CONFIG_STORAGE_KEY = "agent-arena-api-config";
 
 // Provider 预设
 export const PROVIDERS = {
@@ -106,11 +109,46 @@ export function isApiConfigured() {
 }
 
 /**
- * 获取当前配置的模型名称
+ * 构造完整的 system prompt(注入知识库摘要 + 记忆链摘要)
+ * 唯一的 system prompt 构造入口 —— api.js 与 mock.js 都通过此函数取
+ *
+ * @param {Object} style Agent 配置
+ * @param {Object} knowledge 知识库对象(可选,不传则从 localStorage 读)
+ * @param {Object} memory 记忆库对象(可选,不传则从 localStorage 读)
+ * @returns {string}
  */
-export function getModelName() {
-  const config = loadApiConfig();
-  return config.modelName;
+export function buildSystemPrompt(style, knowledge, memory) {
+  const k = knowledge ?? loadKnowledge();
+  const m = memory ?? loadMemory();
+
+  const baseLines = [
+    `【公司】${style.companyName}`,
+    `【Agent】${style.agentName}，${style.agentTitle}`,
+    `【Agent 角色】${style.agentRole || style.agentTitle || "面试 Agent"}`,
+    `【面试类型】${style.interviewType}`,
+    `【考察重点】${(style.evaluationFocus || []).join("、")}`,
+    `【角色设定】${style.systemPrompt}`,
+  ];
+
+  const knowledgeDigest = buildKnowledgeDigest(k);
+  if (knowledgeDigest) {
+    baseLines.push("", "【候选人简历摘要】", knowledgeDigest);
+    baseLines.push("请基于候选人的真实简历和经历进行提问与深挖,不要让候选人凭空编造。");
+  }
+
+  const memoryDigest = buildMemoryDigest(m, style.id);
+  if (memoryDigest) {
+    baseLines.push("", memoryDigest);
+  }
+
+  baseLines.push(
+    "",
+    "你必须严格按照以下JSON格式返回回复：",
+    '{"content": "你的回复内容", "score": 评分数字(0-10)}',
+    "不要返回任何其他内容，只返回JSON。"
+  );
+
+  return baseLines.join("\n");
 }
 
 /**
@@ -118,9 +156,10 @@ export function getModelName() {
  * @param {string} userMessage - 用户消息
  * @param {Array} chatHistory - 聊天历史
  * @param {Object} style - 面试风格配置
+ * @param {Object} [context] - 注入上下文 { knowledge, memory },不传则从 localStorage 读
  * @returns {Promise<{content: string, score: number}>}
  */
-export async function sendMessage(userMessage, chatHistory, style) {
+export async function sendMessage(userMessage, chatHistory, style, context) {
   const config = loadApiConfig();
 
   if (!config.apiKey) {
@@ -130,17 +169,7 @@ export async function sendMessage(userMessage, chatHistory, style) {
   const messages = [
     {
       role: "system",
-      content: [
-        `【公司】${style.companyName}`,
-        `【面试官】${style.interviewerName}，${style.interviewerTitle}`,
-        `【面试类型】${style.interviewType}`,
-        `【考察重点】${(style.evaluationFocus || []).join("、")}`,
-        `【角色设定】${style.systemPrompt}`,
-        "",
-        "你必须严格按照以下JSON格式返回回复：",
-        '{"content": "你的回复内容", "score": 评分数字(0-10)}',
-        "不要返回任何其他内容，只返回JSON。",
-      ].join("\n"),
+      content: buildSystemPrompt(style, context?.knowledge, context?.memory),
     },
     ...chatHistory.map((msg) => ({
       role: msg.role,

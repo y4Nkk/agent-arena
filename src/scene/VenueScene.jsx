@@ -3,8 +3,11 @@ import { Suspense, useState, useCallback, useEffect } from "react";
 import VenueEnvironment from "./VenueEnvironment";
 import InterviewerPod from "./InterviewerPod";
 import CameraRig from "./CameraRig";
-import SettingsPanel from "../components/SettingsPanel";
 import ChatWindow from "../components/ChatWindow";
+import DossierPanel, { TABS } from "../components/DossierPanel";
+import AgentPanel from "../components/AgentPanel";
+import { isKnowledgeEmpty } from "../utils/knowledge";
+import { getInterviewedCount } from "../utils/memory";
 
 // Loading splash screen while 3D scene initializes
 function LoadingSplash({ visible }) {
@@ -46,7 +49,7 @@ function LoadingSplash({ visible }) {
           marginBottom: "8px",
         }}
       >
-        AI 求职面试馆
+        千面 Agent 面试馆
       </div>
       <div
         style={{
@@ -57,7 +60,7 @@ function LoadingSplash({ visible }) {
           marginBottom: "32px",
         }}
       >
-        9 家模拟公司 · 9 位面试官
+        9 家模拟公司 · 9 位 Agent
       </div>
       <div
         style={{
@@ -105,7 +108,7 @@ function SceneReadyDetector({ onReady }) {
 }
 
 export default function VenueScene({
-  styles,
+  agents,
   activeId,
   onSelectPod,
   onCloseChat,
@@ -116,16 +119,33 @@ export default function VenueScene({
   lastScore,
   timerFormatted,
   activeStyle,
+  knowledge,
+  memory,
+  onSaveKnowledge,
+  onResetInterviewMemory,
+  customAgents,
+  onAddAgent,
+  onUpdateAgent,
+  onDeleteAgent,
 }) {
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [dossierTab, setDossierTab] = useState(null);
+  const [agentPanelOpen, setAgentPanelOpen] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
 
-  const podPositions = styles.map((s, i) => {
-    const angle = (i / styles.length) * Math.PI * 2 - Math.PI / 2;
+  const knowledgeEmpty = isKnowledgeEmpty(knowledge);
+  const interviewedCount = getInterviewedCount(memory);
+
+  // 点击底部导航按钮:toggle 打开/关闭,或切换 Tab
+  const handleNavClick = useCallback((tabKey) => {
+    setDossierTab((prev) => (prev === tabKey ? null : tabKey));
+  }, []);
+
+  const podPositions = agents.map((s, i) => {
+    const angle = (i / agents.length) * Math.PI * 2 - Math.PI / 2;
     return [Math.cos(angle) * 8, 0, Math.sin(angle) * 8];
   });
 
-  const activeIndex = activeId ? styles.findIndex((s) => s.id === activeId) : -1;
+  const activeIndex = activeId ? agents.findIndex((s) => s.id === activeId) : -1;
 
   const handleSceneReady = useCallback(() => {
     setSceneReady(true);
@@ -158,7 +178,7 @@ export default function VenueScene({
         <Suspense fallback={null}>
           <VenueEnvironment />
 
-          {styles.map((s, i) => (
+          {agents.map((s, i) => (
             <InterviewerPod
               key={s.id}
               styleData={s}
@@ -204,7 +224,7 @@ export default function VenueScene({
             isLoading={isLoading}
             style={activeStyle}
             timerFormatted={timerFormatted}
-            interviewerTitle={activeStyle?.interviewerTitle}
+            agentTitle={activeStyle?.agentTitle}
             onClose={onCloseChat}
             onRestart={onRestart}
             lastScore={lastScore}
@@ -233,64 +253,243 @@ export default function VenueScene({
         }
       `}</style>
 
-      {/* Settings button — moved to bottom-left when chat is open to avoid overlap */}
-      <button
-        onClick={() => setIsSettingsOpen(true)}
+      {/* Bottom nav — 4 个独立按钮,始终可见,高 z-index 确保面板打开时仍可点击 */}
+      <div
         style={{
           position: "absolute",
           bottom: "20px",
-          left: activeStyle ? "20px" : "auto",
-          right: activeStyle ? "auto" : "20px",
-          background: "rgba(255, 255, 255, 0.85)",
-          backdropFilter: "blur(12px)",
-          WebkitBackdropFilter: "blur(12px)",
-          border: "1px solid rgba(200, 169, 110, 0.2)",
-          color: "#5C4F43",
-          padding: "10px 20px",
-          borderRadius: "12px",
-          cursor: "pointer",
-          fontSize: "13px",
-          fontFamily: "'Inter', -apple-system, sans-serif",
-          fontWeight: 500,
+          left: "50%",
+          transform: "translateX(-50%)",
           display: "flex",
-          alignItems: "center",
-          gap: "6px",
-          zIndex: activeStyle ? 15 : 10,
-          transition: "all 0.3s ease",
-          boxShadow: "0 4px 16px rgba(139, 115, 85, 0.1)",
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.background = "rgba(255, 255, 255, 0.95)";
-          e.currentTarget.style.boxShadow =
-            "0 6px 24px rgba(139, 115, 85, 0.15)";
-          e.currentTarget.style.transform = "translateY(-1px)";
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.background = "rgba(255, 255, 255, 0.85)";
-          e.currentTarget.style.boxShadow =
-            "0 4px 16px rgba(139, 115, 85, 0.1)";
-          e.currentTarget.style.transform = "translateY(0)";
+          gap: "10px",
+          padding: "8px",
+          background: "rgba(255, 255, 255, 0.85)",
+          backdropFilter: "blur(16px)",
+          WebkitBackdropFilter: "blur(16px)",
+          borderRadius: "16px",
+          border: "1px solid rgba(200, 169, 110, 0.2)",
+          boxShadow: "0 8px 32px rgba(139, 115, 85, 0.15)",
+          zIndex: 1002,
         }}
       >
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="12" cy="12" r="3" />
-          <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83" />
-        </svg>
-        设置
-      </button>
+        {TABS.map((t) => {
+          const isActive = dossierTab === t.key;
+          return (
+            <button
+              key={t.key}
+              onClick={() => handleNavClick(t.key)}
+              title={t.label}
+              style={{
+                position: "relative",
+                flex: 1,
+                minWidth: "92px",
+                padding: "10px 14px",
+                borderRadius: "12px",
+                border: "none",
+                background: isActive
+                  ? "rgba(200, 169, 110, 0.15)"
+                  : "transparent",
+                color: isActive ? "#3D2E1F" : "#8B7355",
+                cursor: "pointer",
+                transition: "all 0.2s ease",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: "3px",
+                fontFamily: "'Inter', -apple-system, sans-serif",
+                boxShadow: isActive ? "inset 0 0 0 1.5px #C8A96E" : "none",
+              }}
+              onMouseEnter={(e) => {
+                if (!isActive) {
+                  e.currentTarget.style.background = "rgba(139, 115, 85, 0.06)";
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (!isActive) {
+                  e.currentTarget.style.background = "transparent";
+                }
+              }}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke={isActive ? "#C8A96E" : "#8B7355"}
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                {t.icon}
+              </svg>
+              <span
+                style={{
+                  fontSize: "11px",
+                  fontWeight: isActive ? 600 : 500,
+                  lineHeight: 1.1,
+                }}
+              >
+                {t.label}
+              </span>
 
-      <SettingsPanel
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
+              {/* 简历未填:红点提示 */}
+              {t.key === "resume" && knowledgeEmpty && (
+                <span
+                  style={{
+                    position: "absolute",
+                    top: "6px",
+                    right: "10px",
+                    width: "7px",
+                    height: "7px",
+                    borderRadius: "50%",
+                    background: "#dc2626",
+                    border: "1.5px solid #FFFFFF",
+                    animation: "pulseDot 1.6s ease-in-out infinite",
+                  }}
+                />
+              )}
+              {/* 记忆链有数据:数字角标 */}
+              {t.key === "memory" && !knowledgeEmpty && interviewedCount > 0 && (
+                <span
+                  style={{
+                    position: "absolute",
+                    top: "-2px",
+                    right: "-2px",
+                    minWidth: "16px",
+                    height: "16px",
+                    padding: "0 4px",
+                    borderRadius: "8px",
+                    background: "#C8A96E",
+                    color: "#FFFFFF",
+                    fontSize: "9px",
+                    fontWeight: 700,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    border: "1.5px solid #FFFFFF",
+                    fontFamily: "'Inter', sans-serif",
+                  }}
+                >
+                  {interviewedCount}
+                </span>
+              )}
+            </button>
+          );
+        })}
+
+        {/* 第 5 个按钮:Agent 管理(独立按钮,不属档案室) */}
+        <button
+          onClick={() => setAgentPanelOpen((prev) => !prev)}
+          title="Agent 管理"
+          style={{
+            position: "relative",
+            flex: 1,
+            minWidth: "92px",
+            padding: "10px 14px",
+            borderRadius: "12px",
+            border: "none",
+            background: agentPanelOpen
+              ? "rgba(200, 169, 110, 0.15)"
+              : "transparent",
+            color: agentPanelOpen ? "#3D2E1F" : "#8B7355",
+            cursor: "pointer",
+            transition: "all 0.2s ease",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "3px",
+            fontFamily: "'Inter', -apple-system, sans-serif",
+            boxShadow: agentPanelOpen ? "inset 0 0 0 1.5px #C8A96E" : "none",
+          }}
+          onMouseEnter={(e) => {
+            if (!agentPanelOpen) {
+              e.currentTarget.style.background = "rgba(139, 115, 85, 0.06)";
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (!agentPanelOpen) {
+              e.currentTarget.style.background = "transparent";
+            }
+          }}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={agentPanelOpen ? "#C8A96E" : "#8B7355"}
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="8.5" cy="7" r="4" />
+            <line x1="20" y1="8" x2="20" y2="14" />
+            <line x1="23" y1="11" x2="17" y2="11" />
+          </svg>
+          <span
+            style={{
+              fontSize: "11px",
+              fontWeight: agentPanelOpen ? 600 : 500,
+              lineHeight: 1.1,
+            }}
+          >
+            Agent
+          </span>
+          {/* 自定义 Agent 数量角标 */}
+          {customAgents && customAgents.length > 0 && (
+            <span
+              style={{
+                position: "absolute",
+                top: "-2px",
+                right: "-2px",
+                minWidth: "16px",
+                height: "16px",
+                padding: "0 4px",
+                borderRadius: "8px",
+                background: "#7c3aed",
+                color: "#FFFFFF",
+                fontSize: "9px",
+                fontWeight: 700,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                border: "1.5px solid #FFFFFF",
+                fontFamily: "'Inter', sans-serif",
+              }}
+            >
+              {customAgents.length}
+            </span>
+          )}
+        </button>
+      </div>
+
+      <style>{`
+        @keyframes pulseDot {
+          0%, 100% { transform: scale(1); opacity: 1; }
+          50% { transform: scale(1.3); opacity: 0.7; }
+        }
+      `}</style>
+
+      <DossierPanel
+        isOpen={dossierTab !== null}
+        onClose={() => setDossierTab(null)}
+        agents={agents}
+        knowledge={knowledge}
+        memory={memory}
+        onSaveKnowledge={onSaveKnowledge}
+        onResetInterviewMemory={onResetInterviewMemory}
+        activeTab={dossierTab}
+      />
+
+      <AgentPanel
+        isOpen={agentPanelOpen}
+        onClose={() => setAgentPanelOpen(false)}
+        builtinAgents={agents.filter((s) => !customAgents?.some((c) => c.id === s.id))}
+        customAgents={customAgents || []}
+        onAdd={onAddAgent}
+        onUpdate={onUpdateAgent}
+        onDelete={onDeleteAgent}
       />
     </div>
   );

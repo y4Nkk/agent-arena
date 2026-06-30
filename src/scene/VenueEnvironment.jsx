@@ -249,34 +249,6 @@ function WallSconce({ position, rotation }) {
   );
 }
 
-// Subtle ceiling beams
-function CeilingBeams() {
-  const beamColor = "#D4C4B0";
-  const beamPositions = [
-    [0, 7, -6],
-    [0, 7, 0],
-    [0, 7, 6],
-  ];
-
-  return (
-    <group>
-      {beamPositions.map((pos, i) => (
-        <mesh key={i} position={pos}>
-          <boxGeometry args={[30, 0.2, 0.35]} />
-          <meshStandardMaterial color={beamColor} roughness={0.75} />
-        </mesh>
-      ))}
-      {/* Cross beams */}
-      {[-10, 0, 10].map((x, i) => (
-        <mesh key={`cross-${i}`} position={[x, 7.05, 0]}>
-          <boxGeometry args={[0.25, 0.22, 28]} />
-          <meshStandardMaterial color={beamColor} roughness={0.75} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 // Subtle circular carpet/rug on the platform
 function CarpetRing() {
   return (
@@ -378,9 +350,6 @@ export default function VenueEnvironment() {
         width={28}
       />
 
-      {/* Ceiling beams for architectural depth */}
-      <CeilingBeams />
-
       {/* Pendant ceiling lights - providing warm overhead illumination */}
       <PendantLight position={[-6, 5.5, -3]} intensity={0.6} />
       <PendantLight position={[6, 5.5, -3]} intensity={0.6} />
@@ -455,7 +424,7 @@ export default function VenueEnvironment() {
               fontFamily: "'Inter', -apple-system, sans-serif",
             }}
           >
-            AI 求职面试馆
+            千面 Agent 面试馆
           </div>
           <div
             style={{

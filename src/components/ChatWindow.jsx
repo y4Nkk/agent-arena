@@ -191,7 +191,7 @@ export default function ChatWindow({
   isLoading,
   style,
   timerFormatted,
-  interviewerTitle,
+  agentTitle,
   onClose,
   onRestart,
   lastScore,
@@ -320,7 +320,7 @@ export default function ChatWindow({
               lineHeight: 1.2,
             }}
           >
-            {style.companyName} · {style.interviewerName}
+            {style.companyName} · {style.agentName}
           </div>
           <div
             style={{
@@ -745,7 +745,7 @@ export default function ChatWindow({
                     paddingLeft: "4px",
                   }}
                 >
-                  {interviewerTitle || style.title} 正在输入...
+                  {agentTitle || style.title} 正在输入...
                 </div>
               </div>
             </div>

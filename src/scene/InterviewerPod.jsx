@@ -689,6 +689,12 @@ function createScreenTexture(styleId) {
 
 // ─── Character appearance profiles ───────────────────────────────
 const CHARACTER_PROFILES = {
+  // 自定义 Agent 的中性默认形象(未知 id fallback 到此)
+  default: {
+    skinColor: "#E8C8A0", hairColor: "#3D2E1F", hairStyle: "short",
+    shirtColor: "#5C4F43", shirtAccent: "#C8A96E",
+    hasGlasses: false, hasTie: false, accessory: "none", gender: "neutral",
+  },
   starzhun: {
     skinColor: "#F5D0B0", hairColor: "#2C1810", hairStyle: "long",
     shirtColor: "#E8EEF5", shirtAccent: "#2563EB",
@@ -738,7 +744,7 @@ const CHARACTER_PROFILES = {
 
 // ─── 3D Character Figure — rotated to face the monitor ──────────
 function CharacterFigure({ profileId }) {
-  const p = CHARACTER_PROFILES[profileId] || CHARACTER_PROFILES.starzhun;
+  const p = CHARACTER_PROFILES[profileId] || CHARACTER_PROFILES.default;
   const bodyRef = useRef();
 
   useFrame(({ clock }) => {
@@ -1262,7 +1268,7 @@ export default function InterviewerPod({
             {styleData.companyName}
           </div>
           <div style={{ fontSize: "10px", color: "#8B7355", marginTop: "2px", fontFamily: "'Inter', -apple-system, sans-serif" }}>
-            {styleData.interviewerName} · {styleData.roleBadge}
+            {styleData.agentName} · {styleData.roleBadge}
           </div>
         </div>
       </Html>
